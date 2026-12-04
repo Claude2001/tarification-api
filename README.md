@@ -178,13 +178,31 @@ La configuration Render est décrite dans `render.yaml` (*Blueprint*) : service 
 contrôle de santé sur `/health`, et `autoDeployTrigger: checksPass` pour ne déployer que si la CI passe.
 L'API écoute sur le port fourni par l'hébergeur (variable `PORT`, 8000 par défaut en local).
 
-Mise en place (une seule fois) : se connecter sur [render.com](https://render.com) avec son compte GitHub,
-puis **New > Blueprint**, choisir ce dépôt et valider.
+Mise en place (une seule fois) : se connecter sur [render.com](https://render.com) avec son compte GitHub, donner à
+Render l'accès à ce dépôt, puis **New > Blueprint**, choisir le dépôt et cliquer sur **Deploy Blueprint**.
 
 **Limite de l'offre gratuite** : le service s'endort après une période d'inactivité ; la première requête
 qui suit peut donc prendre de l'ordre d'une minute, le temps qu'il redémarre.
 
-URL de l'API déployée : *à compléter après la mise en place sur Render*.
+### API en ligne
+
+| | Adresse |
+|---|---|
+| API | https://tarification-api.onrender.com |
+| Santé | https://tarification-api.onrender.com/health |
+| Documentation (Swagger) | https://tarification-api.onrender.com/docs |
+| Spécification OpenAPI | https://tarification-api.onrender.com/openapi.json |
+
+Exemple d'appel :
+
+```bash
+curl -X POST https://tarification-api.onrender.com/predict \
+     -H "Content-Type: application/json" \
+     -d @tests/exemple_contrat.json
+```
+
+Le service gratuit s'endort après une période d'inactivité : si la première requête met environ une minute
+à répondre, c'est normal, les suivantes sont immédiates.
 
 ## Organisation du travail
 
