@@ -58,6 +58,24 @@ def test_champs_nullables_acceptes(client, contrat):
     assert client.post("/predict", json=contrat).status_code == 200
 
 
+def test_champs_nullables_absents_traites_comme_null(client, contrat):
+    """Swagger retire les champs à null de son exemple : un champ nullable absent doit être accepté."""
+    avec_null = client.post("/predict", json=dict(contrat, sex_conducteur2=None, anciennete_vehicule=None))
+    sans_les_champs = {
+        k: v for k, v in contrat.items() if k not in {"sex_conducteur2", "anciennete_vehicule"}
+    }
+    absent = client.post("/predict", json=sans_les_champs)
+    assert absent.status_code == 200
+    assert absent.json() == avec_null.json()
+
+
+def test_exemple_de_swagger_accepte(client):
+    """Reproduit le corps envoyé par le bouton « Try it out » de /docs : l'exemple, sans les champs à null."""
+    exemple = client.get("/openapi.json").json()["components"]["schemas"]["Contract"]["examples"][0]
+    corps = {k: v for k, v in exemple.items() if v is not None}
+    assert client.post("/predict", json=corps).status_code == 200
+
+
 def test_identifiants_facultatifs(client, contrat):
     for champ in ["id_client", "id_vehicule", "id_contrat"]:
         del contrat[champ]
@@ -83,7 +101,7 @@ def _sans(contrat: dict, champ: str) -> dict:
 
 CAS_INVALIDES = {
     "champ manquant": lambda c: _sans(c, "bonus"),
-    "champ nullable absent": lambda c: _sans(c, "sex_conducteur2"),
+    "autre champ manquant": lambda c: _sans(c, "code_postal"),
     "texte au lieu d'un nombre": lambda c: dict(c, bonus="abc"),
     "nombre écrit en texte": lambda c: dict(c, age_conducteur1="85"),
     "décimal au lieu d'un entier": lambda c: dict(c, duree_contrat=2.5),

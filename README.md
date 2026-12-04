@@ -78,7 +78,9 @@ curl -X POST http://127.0.0.1:8000/predict \
 ### Règles du contrat d'API
 
 - une entrée = un seul contrat en JSON, avec les colonnes du jeu de données (hors cibles) ;
-- `sex_conducteur2` et `anciennete_vehicule` peuvent valoir `null` ;
+- `sex_conducteur2` et `anciennete_vehicule` peuvent valoir `null`, et un de ces deux champs absent est traité
+  comme `null` (Swagger retire les champs à `null` de l'exemple qu'il envoie) ; tous les autres champs du
+  contrat sont obligatoires ;
 - les identifiants (`id_client`, `id_vehicule`, `id_contrat`) sont facultatifs : ils ne servent pas
   à tarifer et n'existent pas dans le fichier test Kaggle ;
 - les champs en plus (par exemple `index`) sont ignorés ;
