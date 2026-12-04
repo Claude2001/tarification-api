@@ -130,13 +130,61 @@ données). Elle tourne avec un utilisateur non administrateur et vérifie sa san
 
 ## Déploiement continu (CD)
 
-*À compléter : veille sur la CD et choix de l'hébergeur.*
+### Veille : qu'est-ce que la CD ?
 
-Pistes : déployer l'image publiée sur GHCR sur une plateforme qui accepte Docker (Render, Hugging Face
-Spaces, Koyeb…) ou sur une plateforme open source auto-hébergée (Coolify, Dokku, CapRover), puis
-déclencher le déploiement automatiquement à chaque fusion sur `main`.
+La **CI** vérifie automatiquement que le code fonctionne ; la **CD** met automatiquement en ligne une
+version vérifiée. On distingue deux niveaux :
 
-URL de l'API déployée : *à compléter*.
+- **livraison continue** (*Continuous Delivery*) : chaque version validée est prête à être déployée
+  (image construite et publiée), mais une personne déclenche la mise en production ;
+- **déploiement continu** (*Continuous Deployment*) : la mise en production est elle-même automatique,
+  sans intervention humaine, dès que la CI est verte.
+
+Trois façons courantes de déclencher un déploiement :
+
+| Approche | Principe | Exemple |
+|---|---|---|
+| Construction par l'hébergeur | l'hébergeur surveille le dépôt Git, reconstruit l'image et la déploie | Render, Hugging Face Spaces |
+| Image publiée dans un registre | la CI publie l'image (ici sur GHCR), l'hébergeur la récupère | Coolify, Dokku, Kubernetes |
+| Crochet de déploiement (*deploy hook*) | la CI appelle une URL secrète de l'hébergeur à la fin du pipeline | Render, Coolify, CapRover |
+
+### Veille : où héberger l'image ?
+
+| Solution | Open source | Serveur à fournir | Gratuit | Remarque |
+|---|---|---|---|---|
+| **Coolify** | oui | oui (un VPS) | logiciel gratuit, serveur payant | interface proche de Heroku, déploie depuis GitHub ou un registre |
+| **Dokku** | oui | oui | logiciel gratuit, serveur payant | « mini-Heroku » en ligne de commande, accepte les Dockerfile |
+| **CapRover** | oui | oui | logiciel gratuit, serveur payant | interface web, déploiement par image ou par crochet |
+| **Render** | non | non | offre gratuite sans carte bancaire | déploie le Dockerfile du dépôt, redéploiement si la CI est verte |
+| **Hugging Face Spaces** | non | non | offre gratuite | adapté aux démonstrations d'IA, déploiement par Git |
+
+### Notre choix
+
+Les plateformes **open source** (Coolify, Dokku, CapRover) sont des logiciels à installer sur **son propre
+serveur** : elles évitent de dépendre d'un fournisseur, mais nous ne disposons pas de serveur dédié, comme le
+souligne l'énoncé. Nous avons donc retenu **Render**, qui offre un hébergement Docker gratuit sans serveur à
+gérer. L'image étant standard et déjà publiée sur GHCR, elle pourrait être déployée telle quelle sur Coolify
+ou Dokku le jour où un serveur est disponible.
+
+### Notre chaîne CI/CD
+
+```
+push sur main ──► CI GitHub Actions ──► qualité ✔ tests ✔ image Docker ✔ ──► image publiée sur GHCR
+                                                     │
+                                                     └──► Render redéploie l'API (seulement si tout est vert)
+```
+
+La configuration Render est décrite dans `render.yaml` (*Blueprint*) : service web Docker, offre gratuite,
+contrôle de santé sur `/health`, et `autoDeployTrigger: checksPass` pour ne déployer que si la CI passe.
+L'API écoute sur le port fourni par l'hébergeur (variable `PORT`, 8000 par défaut en local).
+
+Mise en place (une seule fois) : se connecter sur [render.com](https://render.com) avec son compte GitHub,
+puis **New > Blueprint**, choisir ce dépôt et valider.
+
+**Limite de l'offre gratuite** : le service s'endort après une période d'inactivité ; la première requête
+qui suit peut donc prendre de l'ordre d'une minute, le temps qu'il redémarre.
+
+URL de l'API déployée : *à compléter après la mise en place sur Render*.
 
 ## Organisation du travail
 

@@ -30,9 +30,12 @@ RUN uv sync --frozen --no-dev
 RUN useradd --create-home appuser && chown -R appuser /app
 USER appuser
 
+# Port d'écoute : 8000 par défaut, ou celui imposé par l'hébergeur (Render fournit la variable PORT)
+ENV PORT=8000
 EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"
+    CMD python -c "import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.environ[\"PORT\"]}/health')"
 
-CMD ["uvicorn", "tarification.api:app", "--host", "0.0.0.0", "--port", "8000"]
+# Forme « sh -c » pour que la variable PORT soit lue au démarrage ; exec garde uvicorn comme processus principal
+CMD ["sh", "-c", "exec uvicorn tarification.api:app --host 0.0.0.0 --port ${PORT}"]
