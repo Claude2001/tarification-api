@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  qualite:
+    name: Qualité du code
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Installer les dépendances
+        run: uv sync --frozen
+      - name: Vérifier le code (ruff check)
+        run: uv run ruff check .
+      - name: Vérifier le formatage (ruff format)
+        run: uv run ruff format --check .
+
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Installer les dépendances
+        run: uv sync --frozen
+      - name: Lancer les tests
+        run: uv run pytest --cov --cov-report=term-missing
+
+  docker:
+    name: Image Docker
+    runs-on: ubuntu-latest
+    needs: [qualite, tests]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Construire l'image
+        run: docker build -t tarification-api .
+      - name: Tester l'image (smoke test)
+        run: |
+          docker run -d --name api -p 8000:8000 tarification-api
+          for i in $(seq 1 30); do curl -sf localhost:8000/health && break; sleep 1; done
+          curl -sf localhost:8000/health
+          curl -sf -X POST localhost:8000/predict \
+            -H "Content-Type: application/json" \
+            -d @tests/exemple_contrat.json
+          docker rm -f api
+      - name: Publier l'image sur GitHub Container Registry (branche main uniquement)
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          IMAGE=ghcr.io/$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag tarification-api "$IMAGE:latest"
+          docker tag tarification-api "$IMAGE:${{ github.sha }}"
+          docker push "$IMAGE:latest"
+          docker push "$IMAGE:${{ github.sha }}"
