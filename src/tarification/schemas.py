@@ -59,10 +59,14 @@ class Contract(BaseModel):
     age_conducteur1: PositiveInt
     age_conducteur2: PositiveInt
     sex_conducteur1: Sexe
-    sex_conducteur2: Sexe | None = Field(description="Peut valoir null (pas de second conducteur)")
+    # Les deux champs nullables sont aussi facultatifs : absent = null.
+    # Swagger (et d'autres clients) retire les champs à null des exemples qu'il envoie.
+    sex_conducteur2: Sexe | None = Field(
+        default=None, description="Peut valoir null (pas de second conducteur)"
+    )
     anciennete_permis1: PositiveInt
     anciennete_permis2: PositiveInt
-    anciennete_vehicule: PositiveFloat | None = Field(description="Peut valoir null")
+    anciennete_vehicule: PositiveFloat | None = Field(default=None, description="Peut valoir null")
     cylindre_vehicule: PositiveInt
     din_vehicule: PositiveInt
     essence_vehicule: Literal["Diesel", "Gasoline", "Hybrid"]
