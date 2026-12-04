@@ -1,0 +1,16 @@
+{
+  "entraine_le": "2026-12-02T10:18:15+00:00",
+  "python": "3.12.3",
+  "scikit_learn": "1.9.1",
+  "pandas": "3.1.2",
+  "frequence": {
+    "modele": "LogisticRegression",
+    "C": 0.01,
+    "n_contrats": 50000
+  },
+  "gravite": {
+    "modele": "GammaRegressor",
+    "alpha": 1.0,
+    "n_sinistres": 2917
+  }
+}
