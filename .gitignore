@@ -1,0 +1,23 @@
+# Environnement Python
+.venv/
+__pycache__/
+*.pyc
+
+# Outils
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Données : trop lourdes et fournies par le cours, à placer dans data/ en local
+data/*
+!data/.gitkeep
+
+# Sorties de notebook
+notebooks/**/resultats/
+.ipynb_checkpoints/
+
+# Éditeurs
+.vscode/
+.idea/
+.DS_Store
