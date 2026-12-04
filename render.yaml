@@ -1,0 +1,13 @@
+# Déploiement continu sur Render (fichier « Blueprint »)
+# Render construit l'image à partir du Dockerfile et la redéploie à chaque push sur main,
+# uniquement si la CI GitHub (qualité, tests, image Docker) est verte.
+services:
+  - type: web
+    name: tarification-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
